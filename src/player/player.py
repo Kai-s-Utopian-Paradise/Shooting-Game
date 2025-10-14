@@ -1,61 +1,99 @@
 import pygame
-import sys
 
-# Initialize Pygame
-pygame.init()
-
-# Screen dimensions
-SCREEN_WIDTH = 800
-SCREEN_HEIGHT = 600
-screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
-pygame.display.set_caption("Shooting Game")
+# Constants
+PLAYER_WIDTH = 50
+PLAYER_HEIGHT = 50
+PLAYER_SPEED = 5
+BULLET_WIDTH = 5
+BULLET_HEIGHT = 10
+BULLET_SPEED = -7
 
 # Colors
-WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
 RED = (255, 0, 0)
 
-# Player setup
-player = pygame.Rect(375, 500, 50, 50)  # x, y, width, height
-player_speed = 5
 
-# Bullet setup
-bullets = []
-bullet_speed = -7
-BULLET_WIDTH = 5
-BULLET_HEIGHT = 10
+class Bullet:
+    """Represents a bullet fired by the player."""
+    
+    def __init__(self, x, y):
+        self.rect = pygame.Rect(x, y, BULLET_WIDTH, BULLET_HEIGHT)
+        self.speed = BULLET_SPEED
+    
+    def update(self):
+        """Update bullet position."""
+        self.rect.y += self.speed
+    
+    def is_off_screen(self, screen_height):
+        """Check if bullet has left the screen."""
+        return self.rect.bottom < 0
+    
+    def draw(self, screen):
+        """Draw the bullet on the screen."""
+        pygame.draw.rect(screen, RED, self.rect)
 
-# Clock
-clock = pygame.time.Clock()
 
-# Game loop
-running = True
-while running:
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            pygame.quit()
-            sys.exit()
-
-    # Player controls
-    keys = pygame.key.get_pressed()
-    if keys[pygame.K_LEFT] and player.left > 0:
-        player.x -= player_speed
-    if keys[pygame.K_RIGHT] and player.right < SCREEN_WIDTH:
-        player.x += player_speed
-    if keys[pygame.K_SPACE]:  # Shoot bullet
-        bullets.append(pygame.Rect(player.centerx - BULLET_WIDTH // 2, player.top, BULLET_WIDTH, BULLET_HEIGHT))
-
-    # Update bullets
-    for bullet in bullets[:]:
-        bullet.y += bullet_speed
-        if bullet.bottom < 0:  # Remove bullets that leave the screen
-            bullets.remove(bullet)
-
-    # Drawing everything
-    screen.fill(WHITE)  # Clear screen
-    pygame.draw.rect(screen, BLACK, player)  # Draw player
-    for bullet in bullets:
-        pygame.draw.rect(screen, RED, bullet)  # Draw bullets
-
-    pygame.display.flip()  # Update display
-    clock.tick(60)  # Maintain 60 FPS
+class Player:
+    """Represents the player character."""
+    
+    def __init__(self, screen_width, screen_height):
+        self.screen_width = screen_width
+        self.screen_height = screen_height
+        
+        # Position player at bottom center of screen
+        start_x = (screen_width - PLAYER_WIDTH) // 2
+        start_y = screen_height - PLAYER_HEIGHT - 50
+        self.rect = pygame.Rect(start_x, start_y, PLAYER_WIDTH, PLAYER_HEIGHT)
+        
+        self.speed = PLAYER_SPEED
+        self.bullets = []
+        self.can_shoot = True
+        self.shoot_cooldown = 0
+        self.shoot_cooldown_time = 10  # Frames between shots
+    
+    def handle_input(self, keys):
+        """Handle player input for movement and shooting."""
+        # Movement
+        if keys[pygame.K_LEFT] and self.rect.left > 0:
+            self.rect.x -= self.speed
+        if keys[pygame.K_RIGHT] and self.rect.right < self.screen_width:
+            self.rect.x += self.speed
+        if keys[pygame.K_UP] and self.rect.top > 0:
+            self.rect.y -= self.speed
+        if keys[pygame.K_DOWN] and self.rect.bottom < self.screen_height:
+            self.rect.y += self.speed
+        
+        # Shooting
+        if keys[pygame.K_SPACE] and self.can_shoot:
+            self.shoot()
+    
+    def shoot(self):
+        """Create a new bullet at the player's position."""
+        bullet_x = self.rect.centerx - BULLET_WIDTH // 2
+        bullet_y = self.rect.top
+        self.bullets.append(Bullet(bullet_x, bullet_y))
+        self.can_shoot = False
+        self.shoot_cooldown = self.shoot_cooldown_time
+    
+    def update(self):
+        """Update player state."""
+        # Update shoot cooldown
+        if self.shoot_cooldown > 0:
+            self.shoot_cooldown -= 1
+        else:
+            self.can_shoot = True
+        
+        # Update bullets
+        for bullet in self.bullets[:]:
+            bullet.update()
+            if bullet.is_off_screen(self.screen_height):
+                self.bullets.remove(bullet)
+    
+    def draw(self, screen):
+        """Draw the player and bullets on the screen."""
+        # Draw player
+        pygame.draw.rect(screen, BLACK, self.rect)
+        
+        # Draw bullets
+        for bullet in self.bullets:
+            bullet.draw(screen)
