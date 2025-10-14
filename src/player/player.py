@@ -1,4 +1,5 @@
 import pygame
+from .energy import Energy
 
 # Constants
 PLAYER_WIDTH = 50
@@ -36,9 +37,10 @@ class Bullet:
 class Player:
     """Represents the player character."""
     
-    def __init__(self, screen_width, screen_height):
+    def __init__(self, screen_width, screen_height, sound_manager=None):
         self.screen_width = screen_width
         self.screen_height = screen_height
+        self.sound_manager = sound_manager
         
         # Position player at bottom center of screen
         start_x = (screen_width - PLAYER_WIDTH) // 2
@@ -47,6 +49,9 @@ class Player:
         
         self.speed = PLAYER_SPEED
         self.bullets = []
+        
+        # Initialize energy system
+        self.energy = Energy()
         self.can_shoot = True
         self.shoot_cooldown = 0
         self.shoot_cooldown_time = 10  # Frames between shots
@@ -68,20 +73,33 @@ class Player:
             self.shoot()
     
     def shoot(self):
-        """Create a new bullet at the player's position."""
-        bullet_x = self.rect.centerx - BULLET_WIDTH // 2
-        bullet_y = self.rect.top
-        self.bullets.append(Bullet(bullet_x, bullet_y))
-        self.can_shoot = False
-        self.shoot_cooldown = self.shoot_cooldown_time
+        """Create a new bullet at the player's position if energy allows."""
+        # Check if player has enough energy to shoot
+        if not self.energy.can_shoot():
+            return  # Can't shoot without enough energy
+            
+        # Consume energy for shooting
+        if self.energy.consume_shot_energy():
+            bullet_x = self.rect.centerx - BULLET_WIDTH // 2
+            bullet_y = self.rect.top
+            self.bullets.append(Bullet(bullet_x, bullet_y))
+            self.can_shoot = False
+            self.shoot_cooldown = self.shoot_cooldown_time
+            
+            # Play shooting sound
+            if self.sound_manager:
+                self.sound_manager.play_random_sound('shoot')
     
-    def update(self):
+    def update(self, dt):
         """Update player state."""
         # Update shoot cooldown
         if self.shoot_cooldown > 0:
             self.shoot_cooldown -= 1
         else:
             self.can_shoot = True
+        
+        # Update energy system
+        self.energy.update(dt)
         
         # Update bullets
         for bullet in self.bullets[:]:
@@ -97,3 +115,6 @@ class Player:
         # Draw bullets
         for bullet in self.bullets:
             bullet.draw(screen)
+        
+        # Draw energy bar
+        self.energy.draw(screen)

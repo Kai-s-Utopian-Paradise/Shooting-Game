@@ -6,6 +6,7 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from player.player import Player
+from enemies.enemy_manager import EnemyManager
 
 # Initialize pygame
 pygame.init()
@@ -38,6 +39,7 @@ class Game:
         
         # Initialize game objects
         self.player = Player(SCREEN_WIDTH, SCREEN_HEIGHT)
+        self.enemy_manager = EnemyManager(SCREEN_WIDTH, SCREEN_HEIGHT)
         
         # Game state
         self.score = 0
@@ -51,15 +53,24 @@ class Game:
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
+            elif event.type == pygame.USEREVENT + 1:
+                # Wave completion event
+                self.enemy_manager.start_next_wave()
     
-    def update(self):
+    def update(self, dt):
         """Update game state."""
-        # Get current key states for continuous input
+        # Get current keys pressed
         keys = pygame.key.get_pressed()
         
         # Update player
         self.player.handle_input(keys)
-        self.player.update()
+        self.player.update(dt)
+        
+        # Update enemies
+        self.enemy_manager.update(dt)
+        
+        # Check collisions between bullets and enemies
+        self._check_bullet_enemy_collisions()
     
     def draw(self):
         """Draw everything on the screen."""
@@ -68,6 +79,7 @@ class Game:
         
         # Draw game objects
         self.player.draw(self.screen)
+        self.enemy_manager.draw(self.screen)
         
         # Draw UI
         self.draw_ui()
@@ -79,12 +91,22 @@ class Game:
         """Draw the user interface."""
         # Draw score
         score_text = self.font.render(f"Score: {self.score}", True, WHITE)
-        self.screen.blit(score_text, (10, 10))
+        self.screen.blit(score_text, (10, 50))
+        
+        # Draw enemy stats
+        stats = self.enemy_manager.get_stats()
+        wave_text = self.font.render(f"Wave: {stats['wave']}", True, WHITE)
+        enemies_text = pygame.font.Font(None, 24).render(f"Enemies: {stats['enemies_alive']}", True, WHITE)
+        killed_text = pygame.font.Font(None, 24).render(f"Killed: {stats['enemies_killed']}", True, WHITE)
+        
+        self.screen.blit(wave_text, (10, 80))
+        self.screen.blit(enemies_text, (10, 110))
+        self.screen.blit(killed_text, (10, 130))
         
         # Draw controls (temporary, for testing)
         controls_text = [
             "Controls:",
-            "Arrow Keys - Move",
+            "WASD - Move",
             "Space - Shoot",
             "ESC - Quit"
         ]
@@ -93,13 +115,36 @@ class Game:
             rendered_text = pygame.font.Font(None, 24).render(text, True, WHITE)
             self.screen.blit(rendered_text, (SCREEN_WIDTH - 150, 10 + i * 25))
     
+    def _check_bullet_enemy_collisions(self):
+        """Check for collisions between player bullets and enemies."""
+        bullets_to_remove = []
+        
+        for bullet in self.player.bullets[:]:  # Create a copy to iterate safely
+            # Check collision with enemies
+            hit_enemy = self.enemy_manager.check_collision_with_bullet(bullet.rect)
+            
+            if hit_enemy:
+                # Damage the enemy and get points
+                points = self.enemy_manager.damage_enemy(hit_enemy)
+                self.score += points
+                
+                # Remove the bullet
+                bullets_to_remove.append(bullet)
+        
+        # Remove bullets that hit enemies
+        for bullet in bullets_to_remove:
+            if bullet in self.player.bullets:
+                self.player.bullets.remove(bullet)
+    
     def run(self):
         """Main game loop."""
         while self.running:
+            # Calculate delta time in seconds
+            dt = self.clock.tick(FPS) / 1000.0
+            
             self.handle_events()
-            self.update()
+            self.update(dt)
             self.draw()
-            self.clock.tick(FPS)
         
         self.quit()
     
