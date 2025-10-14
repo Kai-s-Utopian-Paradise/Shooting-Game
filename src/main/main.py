@@ -7,6 +7,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from player.player import Player
 from enemies.enemy_manager import EnemyManager
+from audio.sound_manager import SoundManager
 
 # Initialize pygame
 pygame.init()
@@ -37,9 +38,12 @@ class Game:
         self.clock = clock
         self.running = True
         
+        # Initialize sound system
+        self.sound_manager = SoundManager()
+        
         # Initialize game objects
-        self.player = Player(SCREEN_WIDTH, SCREEN_HEIGHT)
-        self.enemy_manager = EnemyManager(SCREEN_WIDTH, SCREEN_HEIGHT)
+        self.player = Player(SCREEN_WIDTH, SCREEN_HEIGHT, self.sound_manager)
+        self.enemy_manager = EnemyManager(SCREEN_WIDTH, SCREEN_HEIGHT, self.sound_manager)
         
         # Game state
         self.score = 0

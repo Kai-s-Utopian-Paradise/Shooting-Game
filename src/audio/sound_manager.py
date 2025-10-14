@@ -30,8 +30,14 @@ class SoundManager:
     def __init__(self):
         """Initialize the sound manager."""
         # Initialize pygame mixer if not already done
-        if not pygame.mixer.get_init():
-            pygame.mixer.init(frequency=22050, size=-16, channels=2, buffer=1024)
+        self.audio_enabled = True
+        try:
+            if not pygame.mixer.get_init():
+                pygame.mixer.init(frequency=22050, size=-16, channels=2, buffer=1024)
+        except pygame.error as e:
+            print(f"Warning: Audio initialization failed: {e}")
+            print("Running in silent mode - no sound effects will play.")
+            self.audio_enabled = False
         
         # Sound storage
         self.sounds = {}
@@ -51,7 +57,8 @@ class SoundManager:
         }
         
         # Generate procedural sounds since we don't have audio files
-        self._generate_procedural_sounds()
+        if self.audio_enabled:
+            self._generate_procedural_sounds()
     
     def _generate_procedural_sounds(self):
         """Generate procedural sound effects using pygame."""
@@ -264,19 +271,26 @@ class SoundManager:
             sound_name (str): Name of the sound to play
             category (str): Category for cooldown management
         """
+        if not self.audio_enabled:
+            return
+            
         if not self._can_play_sound(category or sound_name):
             return
         
         if sound_name in self.sounds:
-            # Set volume
-            sound = self.sounds[sound_name]
-            sound.set_volume(self.master_volume * self.sfx_volume)
-            
-            # Play sound
-            sound.play()
-            
-            # Set cooldown
-            self._set_sound_cooldown(category or sound_name)
+            try:
+                # Set volume
+                sound = self.sounds[sound_name]
+                sound.set_volume(self.master_volume * self.sfx_volume)
+                
+                # Play sound
+                sound.play()
+                
+                # Set cooldown
+                self._set_sound_cooldown(category or sound_name)
+            except pygame.error:
+                # Silent fail if audio device becomes unavailable
+                pass
     
     def play_random_sound(self, category):
         """

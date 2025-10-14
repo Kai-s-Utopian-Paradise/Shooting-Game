@@ -51,7 +51,7 @@ class Player:
         self.bullets = []
         
         # Initialize energy system
-        self.energy = Energy()
+        self.energy = Energy(sound_manager)
         self.can_shoot = True
         self.shoot_cooldown = 0
         self.shoot_cooldown_time = 10  # Frames between shots

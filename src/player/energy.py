@@ -28,15 +28,20 @@ ENERGY_BAR_BACKGROUND = (50, 50, 50)  # Dark gray
 class Energy:
     """Manages player energy system including consumption, regeneration, and display."""
     
-    def __init__(self):
+    def __init__(self, sound_manager=None):
         """Initialize the energy system with full energy."""
         self.current_energy = MAX_ENERGY
         self.max_energy = MAX_ENERGY
         self.regen_rate = ENERGY_REGEN_RATE
         self.shot_cost = SHOT_ENERGY_COST
+        self.sound_manager = sound_manager
         
         # For smooth regeneration timing
         self.last_regen_time = pygame.time.get_ticks()
+        
+        # Sound effect tracking
+        self.was_low_energy = False
+        self.was_full_energy = False
     
     def update(self, dt):
         """
@@ -45,10 +50,30 @@ class Energy:
         Args:
             dt (float): Delta time in seconds since last update
         """
+        # Store previous energy state for sound effects
+        was_at_max = self.current_energy >= self.max_energy
+        
         if self.current_energy < self.max_energy:
             # Regenerate energy over time
             energy_to_add = self.regen_rate * dt
             self.current_energy = min(self.max_energy, self.current_energy + energy_to_add)
+            
+            # Play energy refill sound when reaching full energy
+            if not was_at_max and self.current_energy >= self.max_energy:
+                if self.sound_manager and not self.was_full_energy:
+                    self.sound_manager.play_sound('energy_refill')
+                    self.was_full_energy = True
+        
+        # Check for low energy warning sound
+        current_is_low = self.is_low_energy()
+        if current_is_low and not self.was_low_energy:
+            if self.sound_manager:
+                self.sound_manager.play_sound('energy_low')
+        
+        # Update sound state tracking
+        self.was_low_energy = current_is_low
+        if self.current_energy < self.max_energy:
+            self.was_full_energy = False
     
     def can_shoot(self):
         """

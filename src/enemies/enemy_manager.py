@@ -160,6 +160,10 @@ class EnemyManager:
         self.wave_complete = True
         self.total_points_awarded += WAVE_BONUS_POINTS
         
+        # Play wave completion sound
+        if self.sound_manager:
+            self.sound_manager.play_sound('wave_complete')
+        
         # Start next wave after a brief pause
         pygame.time.set_timer(pygame.USEREVENT + 1, 2000)  # 2 second delay
     
