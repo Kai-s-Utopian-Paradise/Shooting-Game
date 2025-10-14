@@ -111,7 +111,7 @@ class EnemyManager:
         x_pos = random.randint(20, self.screen_width - 60)
         y_pos = -50  # Start above the screen
         
-        enemy = Enemy(x_pos, y_pos, enemy_type, self.screen_width)
+        enemy = Enemy(x_pos, y_pos, enemy_type, self.screen_width, self.sound_manager)
         self.enemies.append(enemy)
         self.enemies_spawned_this_wave += 1
     
