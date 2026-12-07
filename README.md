@@ -1,84 +1,83 @@
 # Shooting-Game
-A fun shooting game project built with Python and Pygame.
 
-## Description
-
-This is a simple 2D shooting game where players control a spaceship and shoot bullets upward. The game features smooth player movement, bullet mechanics with cooldown, and real-time score tracking.
+A 2D arcade shooter built with Python and Pygame. Dodge and blast waves of enemies, manage your shot energy, and chase your high score.
 
 ## Features
 
-- **Player Controls**: Move left/right with arrow keys
-- **Shooting Mechanic**: Fire bullets with the spacebar (with cooldown to prevent spam)
-- **Score Tracking**: Real-time display of score and statistics
-- **Clean Architecture**: Well-organized code with proper separation of concerns
-- **Resource Management**: Proper initialization and cleanup of game resources
+- **Waves and difficulty scaling**: 10 enemies per wave, four enemy types (Basic, Fast, Tank, Zigzag), faster spawns as you go
+- **Energy system**: every shot costs energy, which regenerates over time, so you can't just hold the trigger
+- **Hearts**: you start with 3. An enemy that rams you, or slips past the bottom of the screen, costs one. You blink and are safe for a moment after each hit
+- **Game over and restart**: press R to jump straight back in
+- **High score**: your best score is saved between sessions (`~/.shooting_game_highscore.json`)
+- **Procedural sound effects**: shots, hits, explosions, low energy, wave complete and game over. If no audio device is found the game runs silently
+- **Pause** at any time
 
-## Installation
+## Setup
 
-### Prerequisites
+Requires Python 3.8 or newer.
 
-- Python 3.7 or higher
-- pip (Python package manager)
+```bash
+git clone https://github.com/Kai-s-Utopian-Paradise/Shooting-Game.git
+cd Shooting-Game
+pip install -r requirements.txt
+```
 
-### Setup
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/EmperorKaiDaGodKing/Shooting-Game.git
-   cd Shooting-Game
-   ```
-
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-## Usage
-
-Run the game from the command line:
+## Play
 
 ```bash
 python main.py
 ```
 
-Or make it executable (Linux/Mac):
-
-```bash
-chmod +x main.py
-./main.py
-```
+(`python src/main/main.py` works too.)
 
 ## Controls
 
-- **Arrow Left**: Move player left
-- **Arrow Right**: Move player right
-- **Spacebar**: Shoot bullet
-- **ESC**: Exit game
+| Key | Action |
+| --- | --- |
+| WASD or arrow keys | Move |
+| Space | Shoot |
+| P | Pause / resume |
+| R | Restart after game over |
+| Esc | Quit |
 
-## Project Structure
+## Tests
+
+The tests run headless, so they work in CI or over SSH:
+
+```bash
+pip install pytest
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q
+```
+
+GitHub Actions runs them on every push and pull request.
+
+## Project structure
 
 ```
 Shooting-Game/
-├── main.py              # Main entry point and game logic
-├── requirements.txt     # Python dependencies
-├── src/                 # Source code directory
-│   ├── player/         # Player-related code
-│   ├── enemies/        # Enemy-related code (future)
-│   └── levels/         # Level management (future)
-└── README.md           # This file
+├── main.py                 # Launcher
+├── requirements.txt
+├── src/
+│   ├── main/
+│   │   ├── main.py         # Game loop, states, UI
+│   │   └── highscore.py    # High score save/load
+│   ├── player/             # Player movement, shooting, energy, hearts
+│   ├── enemies/            # Enemy types, waves, spawning
+│   ├── audio/              # Procedural sound effects
+│   └── levels/             # Level ideas (future)
+├── test_audio.py
+├── test_enemies.py
+├── test_energy.py
+└── test_game.py            # Hearts, game over, restart, high score
 ```
 
-## Game Stats Display
+## Ideas for next time
 
-The game displays the following statistics in real-time:
-- **Score**: Current game score
-- **Bullets Fired**: Total number of bullets fired
-- **Active Bullets**: Number of bullets currently on screen
-
-## Contributing
-
-Contributions are welcome! Feel free to submit issues and pull requests.
+- Power-ups (energy refills, multi-shot)
+- Boss enemies with special patterns
+- Particle effects for explosions
+- Different levels and backgrounds
 
 ## License
 
-This project is open source and available for educational purposes.
+Open source and available for educational purposes.

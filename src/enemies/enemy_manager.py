@@ -55,6 +55,7 @@ class EnemyManager:
         # Statistics
         self.total_enemies_killed = 0
         self.total_points_awarded = 0
+        self.escaped_enemies = 0
     
     def update(self, dt):
         """
@@ -142,7 +143,10 @@ class EnemyManager:
         enemies_to_remove = []
         
         for enemy in self.enemies:
-            if enemy.is_off_screen(self.screen_height) or enemy.is_destroyed():
+            if enemy.is_destroyed():
+                enemies_to_remove.append(enemy)
+            elif enemy.is_off_screen(self.screen_height):
+                self.escaped_enemies += 1
                 enemies_to_remove.append(enemy)
         
         # Remove enemies
@@ -192,6 +196,26 @@ class EnemyManager:
             if enemy.get_collision_rect().colliderect(bullet_rect):
                 return enemy
         return None
+
+    def check_collision_with_player(self, player_rect):
+        """
+        Check if any enemy is touching the player. A colliding enemy is
+        destroyed on impact (no points awarded).
+
+        Returns:
+            Enemy or None: The enemy that rammed the player
+        """
+        for enemy in self.enemies:
+            if not enemy.is_destroyed() and enemy.get_collision_rect().colliderect(player_rect):
+                enemy.health = 0
+                return enemy
+        return None
+
+    def pop_escaped_count(self):
+        """Return how many enemies slipped past the player since last call."""
+        count = self.escaped_enemies
+        self.escaped_enemies = 0
+        return count
     
     def damage_enemy(self, enemy, damage=1):
         """
@@ -293,3 +317,5 @@ class EnemyManager:
         self.wave_complete = False
         self.total_enemies_killed = 0
         self.total_points_awarded = 0
+        self.escaped_enemies = 0
+        pygame.time.set_timer(pygame.USEREVENT + 1, 0)
