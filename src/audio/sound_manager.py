@@ -58,7 +58,13 @@ class SoundManager:
         
         # Generate procedural sounds since we don't have audio files
         if self.audio_enabled:
-            self._generate_procedural_sounds()
+            try:
+                self._generate_procedural_sounds()
+            except (pygame.error, ValueError, ImportError) as e:
+                print(f"Warning: Could not generate sound effects: {e}")
+                print("Running in silent mode - no sound effects will play.")
+                self.sounds = {}
+                self.audio_enabled = False
     
     def _generate_procedural_sounds(self):
         """Generate procedural sound effects using pygame."""
@@ -87,6 +93,20 @@ class SoundManager:
         # Generate game over sound
         self.sounds['game_over'] = self._create_game_over_sound()
     
+    @staticmethod
+    def _make_sound(sound_data):
+        """Turn a list of [left, right] 16-bit samples into a pygame Sound."""
+        import numpy as np
+
+        samples = np.asarray(sound_data, dtype=np.int16)
+        mixer_info = pygame.mixer.get_init()
+        channels = mixer_info[2] if mixer_info else 2
+        if channels == 1:
+            samples = samples[:, 0].copy()
+        elif channels > 2:
+            samples = np.repeat(samples[:, :1], channels, axis=1)
+        return pygame.sndarray.make_sound(np.ascontiguousarray(samples))
+
     def _create_shoot_sound(self, variant):
         """Create a procedural shooting sound."""
         duration = 100  # milliseconds
@@ -119,8 +139,7 @@ class SoundManager:
             sound_data.append([sample, sample])  # Stereo
         
         # Create pygame sound
-        sound_array = pygame.sndarray.array(sound_data)
-        return pygame.sndarray.make_sound(sound_array)
+        return self._make_sound(sound_data)
     
     def _create_hit_sound(self, variant):
         """Create a procedural hit sound."""
@@ -143,8 +162,7 @@ class SoundManager:
             sample = max(-32768, min(32767, sample))
             sound_data.append([sample, sample])
         
-        sound_array = pygame.sndarray.array(sound_data)
-        return pygame.sndarray.make_sound(sound_array)
+        return self._make_sound(sound_data)
     
     def _create_destroy_sound(self, variant):
         """Create a procedural destruction sound."""
@@ -168,8 +186,7 @@ class SoundManager:
             sample = max(-32768, min(32767, sample))
             sound_data.append([sample, sample])
         
-        sound_array = pygame.sndarray.array(sound_data)
-        return pygame.sndarray.make_sound(sound_array)
+        return self._make_sound(sound_data)
     
     def _create_energy_low_sound(self):
         """Create a procedural low energy warning sound."""
@@ -191,8 +208,7 @@ class SoundManager:
             sample = max(-32768, min(32767, sample))
             sound_data.append([sample, sample])
         
-        sound_array = pygame.sndarray.array(sound_data)
-        return pygame.sndarray.make_sound(sound_array)
+        return self._make_sound(sound_data)
     
     def _create_energy_refill_sound(self):
         """Create a procedural energy refill sound."""
@@ -213,8 +229,7 @@ class SoundManager:
             sample = max(-32768, min(32767, sample))
             sound_data.append([sample, sample])
         
-        sound_array = pygame.sndarray.array(sound_data)
-        return pygame.sndarray.make_sound(sound_array)
+        return self._make_sound(sound_data)
     
     def _create_wave_complete_sound(self):
         """Create a procedural wave completion sound."""
@@ -238,8 +253,7 @@ class SoundManager:
             sample = max(-32768, min(32767, sample))
             sound_data.append([sample, sample])
         
-        sound_array = pygame.sndarray.array(sound_data)
-        return pygame.sndarray.make_sound(sound_array)
+        return self._make_sound(sound_data)
     
     def _create_game_over_sound(self):
         """Create a procedural game over sound."""
@@ -260,8 +274,7 @@ class SoundManager:
             sample = max(-32768, min(32767, sample))
             sound_data.append([sample, sample])
         
-        sound_array = pygame.sndarray.array(sound_data)
-        return pygame.sndarray.make_sound(sound_array)
+        return self._make_sound(sound_data)
     
     def play_sound(self, sound_name, category=None):
         """
